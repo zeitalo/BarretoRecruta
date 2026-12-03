@@ -6,7 +6,7 @@ st.set_page_config(
     page_title="Barreto Recruta",
     page_icon="favicon-a.png",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 if "page" not in st.session_state:
@@ -38,6 +38,7 @@ def render_curriculo_page():
     render_topbar()
     if st.button("← Voltar ao início"):
         st.session_state.page = "inicio"
+        st.session_state.sidebar_application = "Página inicial"
         st.rerun()
 
     st.markdown("## Triagem de currículos")
@@ -95,6 +96,7 @@ def render_disc_page():
     render_topbar()
     if st.button("← Voltar ao início"):
         st.session_state.page = "inicio"
+        st.session_state.sidebar_application = "Página inicial"
         st.rerun()
 
     st.markdown("## Teste DISC")
@@ -190,14 +192,6 @@ def render_disc_page():
         st.info("Use uma captura de tela deste resultado e envie para Assíria Barreto.")
 
 
-if st.session_state.page == "curriculos":
-    render_curriculo_page()
-    st.stop()
-
-if st.session_state.page == "disc":
-    render_disc_page()
-    st.stop()
-
 st.markdown(
     """
     <style>
@@ -206,7 +200,22 @@ st.markdown(
         :html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
         .stApp { background: #f7f4f1; }
         #MainMenu, footer, header { visibility: hidden; }
-        .block-container { max-width: 1180px; padding: 38px 32px 60px; }
+        .block-container { max-width: 1100px; padding: 38px 32px 60px; }
+
+        [data-testid="stSidebar"] {
+            background: #fffdfa;
+            border-right: 1px solid #e9e1da;
+        }
+        [data-testid="stSidebar"] > div:first-child { padding-top: 24px; }
+        [data-testid="stSidebar"] [role="radiogroup"] label {
+            border-radius: 7px;
+            padding: 7px 10px;
+            margin: 2px 0;
+            color: #684938;
+        }
+        [data-testid="stSidebar"] [role="radiogroup"] label[data-selected="true"] {
+            background: #f1e5dc;
+        }
 
         .topbar {
             display: flex; align-items: center; justify-content: space-between;
@@ -303,6 +312,24 @@ st.markdown(
             background: #74452d; border-color: #74452d; color: white;
         }
 
+        .welcome-card {
+            background: #a4653a;
+            border-radius: 8px;
+            padding: 34px 38px;
+            color: white;
+            min-height: 220px;
+        }
+        .welcome-card h1 { color: white; font-family: 'Manrope', sans-serif; font-size: 30px; margin: 0 0 12px; }
+        .welcome-card p { color: #f4ede7; font-size: 16px; line-height: 1.65; max-width: 760px; }
+        .home-section { margin-top: 26px; }
+        .home-section h2 { color: #74452d; font-family: 'Manrope', sans-serif; font-size: 20px; }
+        .value-card {
+            background: white; border: 1px solid #e8ddd5; border-radius: 8px;
+            padding: 20px; min-height: 150px;
+        }
+        .value-card h3 { color: #74452d; font-size: 16px; margin: 0 0 8px; }
+        .value-card p { color: #7b8985; font-size: 14px; line-height: 1.55; }
+
         @media (max-width: 800px) {
             .block-container { padding: 24px 18px 40px; }
             .metric-row, .tool-grid { grid-template-columns: 1fr; }
@@ -315,22 +342,60 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+st.sidebar.markdown(
+    """
+    <div style="display:flex;align-items:center;gap:10px;margin:0 8px 24px">
+        <div class="brand-mark" style="width:38px;height:38px">A</div>
+        <div style="font-family:'Manrope',sans-serif;font-weight:800;color:#74452d">Barreto Recruta</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+application_names = [
+    "Página inicial",
+    "Banco de currículos",
+    "Gestão de vagas",
+    "Triagem inteligente",
+    "Triagem de currículos",
+    "Teste DISC",
+    "Entrevistas",
+    "Relatórios",
+    "Configurações",
+]
+
+selected_application = st.sidebar.radio(
+    "APLICAÇÕES",
+    application_names,
+    key="sidebar_application",
+)
+
+page_by_application = {
+    "Página inicial": "inicio",
+    "Triagem de currículos": "curriculos",
+    "Teste DISC": "disc",
+}
+st.session_state.page = page_by_application.get(selected_application, "placeholder")
+
+if st.session_state.page == "curriculos":
+    render_curriculo_page()
+    st.stop()
+
+if st.session_state.page == "disc":
+    render_disc_page()
+    st.stop()
+
+if st.session_state.page == "placeholder":
+    st.markdown("## " + selected_application)
+    st.write("Esta aplicação está preparada para receber novos processos da Barreto Recruta.")
+    st.info("Use o menu lateral para voltar à página inicial ou acessar a triagem e o teste DISC.")
+    st.stop()
+
 st.markdown(
     """
-    <div class="topbar">
-        <div class="brand">
-            <div class="brand-mark">A</div>
-            <div class="brand-name">Barreto Recruta</div>
-        </div>
-        <div class="top-actions">
-            <div class="profile"><span>Atalhos da empresa</span><div class="profile-dot">A</div></div>
-        </div>
-    </div>
-    <div class="welcome">
-        <div class="welcome-copy">
-            <h1>Bom dia, Assíria</h1>
-            <p>Centralize seus processos de recrutamento em um só lugar.</p>
-        </div>
+    <div class="welcome-card">
+        <h1>Olá, Assíria. Seja bem-vinda!</h1>
+        <p>A Barreto Recruta aproxima pessoas e oportunidades com processos claros, humanos e objetivos. Aqui, sua equipe pode organizar candidatos, vagas e avaliações em um espaço único.</p>
     </div>
     """,
     unsafe_allow_html=True,
@@ -344,32 +409,24 @@ with col2:
 with col3:
     st.markdown('<div class="metric"><div class="metric-label">Entrevistas agendadas</div><div class="metric-value">18</div><div class="metric-detail">Próximos 7 dias</div></div>', unsafe_allow_html=True)
 
-st.markdown('<div class="section-title"><h2>Ferramentas</h2></div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="home-section"><h2>Como podemos ajudar hoje?</h2></div>',
+    unsafe_allow_html=True,
+)
 
-tools = [
-    ("01", "Banco de currículos", "Organize candidatos e consultas por perfil profissional.", "←"),
-    ("02", "Gestão de vagas", "Publique oportunidades e acompanhe cada processo.", "→"),
-    ("03", "Triagem inteligente", "Avalie currículos com critérios objetivos e consistentes.", "◆"),
-    ("04", "Entrevistas", "Planeje agendas, perguntas e feedbacks por vaga.", "◷"),
-    ("05", "Relatórios", "Acompanhe indicadores e resultados das contratações.", "▥"),
-    ("06", "Configurações", "Gerencie usuários, cargos e padrões da empresa.", "⚙"),
-    ("07", "Triagem de currículos", "Envie PDFs e filtre candidatos por palavras-chave.", "PDF"),
-    ("08", "Teste DISC", "Candidatos podem descobrir seu perfil comportamental.", "DISC"),
-]
-
-columns = st.columns(3)
-for index, (number, title, description, icon) in enumerate(tools):
-    with columns[index % 3]:
-        label = f"{icon}\n{title}\n{description}"
-        if st.button(label, key=f"tool_{number}", help=f"Abrir {title}"):
-            st.session_state.selected_tool = title
-            if title == "Triagem de currículos":
-                st.session_state.page = "curriculos"
-                st.rerun()
-            if title == "Teste DISC":
-                st.session_state.page = "disc"
-                st.rerun()
-
-selected = st.session_state.get("selected_tool")
-if selected:
-    st.toast(f"{selected} selecionada", icon="✅")
+value1, value2, value3 = st.columns(3)
+with value1:
+    st.markdown(
+        '<div class="value-card"><h3>Conhecer pessoas</h3><p>Organize currículos e encontre profissionais que realmente se aproximem das necessidades de cada vaga.</p></div>',
+        unsafe_allow_html=True,
+    )
+with value2:
+    st.markdown(
+        '<div class="value-card"><h3>Escolher com propósito</h3><p>Use critérios objetivos e ferramentas de avaliação para conduzir cada etapa com mais clareza.</p></div>',
+        unsafe_allow_html=True,
+    )
+with value3:
+    st.markdown(
+        '<div class="value-card"><h3>Cuidar da experiência</h3><p>Coloque candidatos e gestores em um processo acolhedor, organizado e transparente.</p></div>',
+        unsafe_allow_html=True,
+    )
