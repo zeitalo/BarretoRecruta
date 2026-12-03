@@ -1,2 +1,2 @@
 # CoisasdeAss-ria
-Coisas do trabalho de Assíria
+Conjunto de ferramentas utilizadas no recutamento e seleção de pessoas.
