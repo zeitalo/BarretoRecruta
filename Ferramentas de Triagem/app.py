@@ -120,12 +120,31 @@ def render_banco_curriculos_page():
                 st.rerun()
 
 
+def go_to_home():
+    st.session_state.page = "inicio"
+    st.session_state.sidebar_application = "Página inicial"
+
+
+def change_page_from_sidebar():
+    page_by_application = {
+        "Página inicial": "inicio",
+        "Banco de currículos": "banco_curriculos",
+        "Triagem de currículos": "curriculos",
+        "Teste DISC": "disc",
+    }
+    st.session_state.page = page_by_application.get(
+        st.session_state.sidebar_application,
+        "placeholder",
+    )
+
+
 def render_curriculo_page():
     render_topbar()
-    if st.button("← Voltar ao início"):
-        st.session_state.page = "inicio"
-        st.session_state.sidebar_application = "Página inicial"
-        st.rerun()
+    st.button(
+        "← Voltar ao início",
+        key="back_curriculos",
+        on_click=go_to_home,
+    )
 
     st.markdown("## Triagem de currículos")
     st.write("Envie vários currículos em PDF e informe os termos que devem ser encontrados.")
@@ -180,10 +199,11 @@ def render_curriculo_page():
 
 def render_disc_page():
     render_topbar()
-    if st.button("← Voltar ao início"):
-        st.session_state.page = "inicio"
-        st.session_state.sidebar_application = "Página inicial"
-        st.rerun()
+    st.button(
+        "← Voltar ao início",
+        key="back_disc",
+        on_click=go_to_home,
+    )
 
     st.markdown("## Teste DISC")
     st.write("Responda às afirmações de acordo com o que mais representa seu comportamento profissional.")
@@ -450,19 +470,22 @@ application_names = [
     "Configurações",
 ]
 
+application_by_page = {
+    "inicio": "Página inicial",
+    "banco_curriculos": "Banco de currículos",
+    "curriculos": "Triagem de currículos",
+    "disc": "Teste DISC",
+}
+default_application = application_by_page.get(st.session_state.page, "Página inicial")
+
 selected_application = st.sidebar.radio(
     "APLICAÇÕES",
     application_names,
+    index=application_names.index(default_application),
     key="sidebar_application",
+    on_change=change_page_from_sidebar,
 )
 
-page_by_application = {
-    "Página inicial": "inicio",
-    "Banco de currículos": "banco_curriculos",
-    "Triagem de currículos": "curriculos",
-    "Teste DISC": "disc",
-}
-st.session_state.page = page_by_application.get(selected_application, "placeholder")
 
 if st.session_state.page == "banco_curriculos":
     render_banco_curriculos_page()
