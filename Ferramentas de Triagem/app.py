@@ -1,5 +1,7 @@
 import streamlit as st
 from PyPDF2 import PdfReader
+from pathlib import Path
+import re
 import unicodedata
 
 st.set_page_config(
@@ -11,6 +13,10 @@ st.set_page_config(
 
 if "page" not in st.session_state:
     st.session_state.page = "inicio"
+
+REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
+TALENT_BANK_FOLDER = REPOSITORY_ROOT / "Banco_de_Talentos"
+TALENT_BANK_FOLDER.mkdir(parents=True, exist_ok=True)
 
 
 def normalize_text(text):
@@ -32,6 +38,86 @@ def render_topbar():
         """,
         unsafe_allow_html=True,
     )
+
+
+def safe_pdf_name(original_name):
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(original_name).name).strip("._")
+    if not name:
+        name = "curriculo.pdf"
+    return name if name.lower().endswith(".pdf") else f"{name}.pdf"
+
+
+def available_pdf_name(original_name):
+    safe_name = safe_pdf_name(original_name)
+    destination = TALENT_BANK_FOLDER / safe_name
+    if not destination.exists():
+        return destination
+
+    stem = destination.stem
+    counter = 1
+    while True:
+        destination = TALENT_BANK_FOLDER / f"{stem}_{counter}.pdf"
+        if not destination.exists():
+            return destination
+        counter += 1
+
+
+def render_banco_curriculos_page():
+    st.markdown("## Banco de currículos")
+    st.write("Adicione currículos em PDF ao banco de talentos da Barreto Recruta.")
+
+    uploaded_files = st.file_uploader(
+        "Selecione os currículos em PDF",
+        type=["pdf"],
+        accept_multiple_files=True,
+        help="Somente arquivos com extensão .pdf são permitidos.",
+    )
+
+    if uploaded_files:
+        if st.button("Adicionar ao Banco de Talentos", type="primary", use_container_width=True):
+            saved = 0
+            rejected = []
+
+            for uploaded_file in uploaded_files:
+                if not uploaded_file.name.lower().endswith(".pdf"):
+                    rejected.append(uploaded_file.name)
+                    continue
+
+                destination = available_pdf_name(uploaded_file.name)
+                destination.write_bytes(uploaded_file.getbuffer())
+                saved += 1
+
+            if saved:
+                st.success(f"{saved} currículo(s) salvo(s) na pasta Banco_de_Talentos.")
+            if rejected:
+                st.warning("Arquivos ignorados por não serem PDF: " + ", ".join(rejected))
+
+    st.markdown("### Currículos cadastrados")
+    pdf_files = sorted(
+        (path for path in TALENT_BANK_FOLDER.glob("*.pdf") if path.is_file()),
+        key=lambda path: path.name.lower(),
+    )
+
+    if not pdf_files:
+        st.info("Nenhum currículo foi cadastrado ainda.")
+        return
+
+    st.caption(f"{len(pdf_files)} currículo(s) armazenado(s)")
+    for pdf_file in pdf_files:
+        with st.container(border=True):
+            name_column, download_column, delete_column = st.columns([5, 2, 1])
+            name_column.markdown(f"**{pdf_file.name}**")
+            download_column.download_button(
+                "Baixar",
+                data=pdf_file.read_bytes(),
+                file_name=pdf_file.name,
+                mime="application/pdf",
+                key=f"download_{pdf_file.name}",
+                use_container_width=True,
+            )
+            if delete_column.button("Excluir", key=f"delete_{pdf_file.name}", use_container_width=True):
+                pdf_file.unlink()
+                st.rerun()
 
 
 def render_curriculo_page():
@@ -372,10 +458,15 @@ selected_application = st.sidebar.radio(
 
 page_by_application = {
     "Página inicial": "inicio",
+    "Banco de currículos": "banco_curriculos",
     "Triagem de currículos": "curriculos",
     "Teste DISC": "disc",
 }
 st.session_state.page = page_by_application.get(selected_application, "placeholder")
+
+if st.session_state.page == "banco_curriculos":
+    render_banco_curriculos_page()
+    st.stop()
 
 if st.session_state.page == "curriculos":
     render_curriculo_page()
